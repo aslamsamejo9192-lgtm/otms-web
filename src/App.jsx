@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   db, auth, collection, getDocs, doc, getDoc, updateDoc, deleteDoc,
-  signInWithEmailAndPassword, signOut, onAuthStateChanged, ADMIN_EMAILS,
+  signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, ADMIN_EMAILS,
 } from './firebase.js';
 import { questionsFromCsv, toCsv } from '../lib/csv.js';
 
@@ -135,6 +135,15 @@ function Login({ msg, onMsg }) {
     catch (err) { onMsg({ type: 'err', text: 'Sign in nahi hua: ' + friendlyAuth(err) }); }
     setBusy(false);
   }
+  async function forgot() {
+    if (!email.trim()) { onMsg({ type: 'err', text: 'Pehle apna admin email likhen, phir reset dabayen.' }); return; }
+    setBusy(true); onMsg(null);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      onMsg({ type: 'ok', text: 'Password reset email ' + email.trim() + ' par bhej di hai. Inbox (aur Spam) check karen, link khol kar naya password bana len, phir yahan sign in karen.' });
+    } catch (err) { onMsg({ type: 'err', text: 'Reset email nahi gayi: ' + friendlyAuth(err) }); }
+    setBusy(false);
+  }
   return (
     <div className="card" style={{ maxWidth: 460, margin: '24px auto' }}>
       <h2>Admin Sign In</h2>
@@ -147,6 +156,9 @@ function Login({ msg, onMsg }) {
         <input type="password" value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" />
         <div style={{ marginTop: 16 }}><button className="btn" style={{ width: '100%' }}>{busy ? 'Sign in ho raha hai…' : 'Sign In'}</button></div>
       </form>
+      <div style={{ marginTop: 12, textAlign: 'center' }}>
+        <button type="button" className="btn ghost small" disabled={busy} onClick={forgot}>Password bhool gaya — reset email bhejo</button>
+      </div>
     </div>
   );
 }
